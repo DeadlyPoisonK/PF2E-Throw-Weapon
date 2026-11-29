@@ -5,9 +5,10 @@ Módulo para **Foundry VTT v14** y el sistema **Pathfinder 2e** que automatiza q
 Cuando un personaje hace un Strike lanzado (dardo, daga arrojada, hacha de mano, etc.):
 
 - **Se resta del inventario** del lanzador (1 unidad del montón; si era la última, el ítem se borra).
-- **Si acierta** (éxito o crítico) con un objetivo marcado: el arma **pasa al inventario del objetivo**.
+- **Si acierta** (éxito o crítico) con un objetivo marcado: el arma **pasa al inventario del objetivo**. Si era la **última unidad**, el módulo espera a que se tire el **daño** (Daño o Crítico) de ese ataque antes de entregarla: los botones de daño del chat buscan el arma en el inventario del lanzador y, si ya no está, no calculan nada.
 - **Si falla**: el arma **queda en el piso** como un *Item Pile*, en una de las 4 casillas contiguas al objetivo (de preferencia una libre y sin muro de por medio). Si ya hay una pila en esas casillas, el arma se suma a esa pila en vez de crear otra.
 - **Sin objetivo o sin resultado**: pregunta qué pasó (cae al piso junto al lanzador, se pierde, o no hacer nada).
+- **Conserva las modificaciones**: la copia lleva runas, material y rasgos tal como estaban (no la versión transformada que PF2e usa para el lanzamiento), y no se fusiona con otro ítem del mismo nombre pero distinto (una daga +1 no se vuelve una daga común al entregarla a quien ya tiene una).
 - **El arma sale de la mano**: si el montón estaba en la mano (`held`), pasa a `worn` aunque queden unidades.
 - Espera a que termine la animación de **Dice So Nice** (si está activo) antes de mover nada o avisar, para no adelantar el resultado.
 - El aviso es un mensaje arriba (lanzador y GMs), sin tarjetas extra en el chat. Se puede cambiar en los ajustes.
@@ -36,6 +37,7 @@ https://github.com/DeadlyPoisonK/PF2E-Throw-Weapon/releases/latest/download/modu
 | Al acertar, el arma pasa al objetivo | Si se desactiva, un arma que acierta se pierde. |
 | Al fallar, el arma queda en el piso | Si se desactiva, un arma que falla se pierde. |
 | Desequipar el montón al lanzar | El montón pasa de la mano a `worn` al lanzar. |
+| No mover armas ligadas a otro ítem | Activado por defecto. Un arma concedida por otro ítem (p. ej. la Innovación de arma del Inventor) no se mueve ni se gasta. |
 | Aviso del resultado | Mensaje arriba (por defecto), tarjeta solo para GM, tarjeta pública o nada. |
 | Animaciones de lanzamiento | Activa o apaga todas las animaciones de este módulo. |
 | Reemplazar el golpe cuerpo a cuerpo de Automated Animations | Cambia el golpe cuerpo a cuerpo de un arma lanzada por un proyectil. |
@@ -56,6 +58,8 @@ Todo se puede apagar con los ajustes «Animaciones de lanzamiento» y «Reemplaz
 - Runa `returning` o rasgo `tethered`: el arma vuelve a la mano; no se toca nada.
 - Rasgo `recovery`: si falla vuelve a la mano; si acierta va al objetivo.
 - Un ítem con el flag `flags.pf2e-throw-weapon.mode` en `ignore` se salta; en `consume` solo se resta 1 sin mover nada.
+- **Armas ligadas** (ajuste «No mover armas ligadas a otro ítem»): un ítem concedido por otro (`flags.pf2e.grantedBy` / `itemGrants`) o que es la Innovación de arma de la actora (`flags.pf2e.innovationId`) no se mueve ni se gasta. Sus modificaciones dependen del id del ítem: una copia tendría otro id y las perdería, y borrar el original rompería la innovación.
+- **Tirada rehecha** (punto de héroe): PF2e borra el mensaje y crea otro igual; si el arma ya se movió con el primero, no se vuelve a mover.
 
 ## API para otros módulos
 
@@ -64,7 +68,8 @@ Todo se puede apagar con los ajustes «Animaciones de lanzamiento» y «Reemplaz
 ## Notas
 
 - Para el resultado automático hay que **marcar un objetivo** (target) antes de atacar.
-- Todo lo que requiere permisos de GM (mover ítems entre actores, crear tokens) lo hace la API de Item Piles por su socket; el módulo no necesita un socket propio para eso. El único socket propio es el aviso a los GMs.
+- Lo que requiere permisos de GM (mover ítems entre actores, crear tokens) lo hace la API de Item Piles por su socket. El socket propio del módulo sirve para el aviso a los GMs y para entregar un arma a un actor que ya tiene un ítem del mismo nombre pero distinto: en ese caso, si quien lanza no es GM, hace falta un **GM conectado**; si no lo hay, se muestra un error y el arma se queda en el inventario del lanzador.
+- Si se cierra o recarga la página mientras se espera el daño de la última unidad, el arma se queda en el inventario del lanzador (no se pierde ni se duplica); hay que moverla a mano.
 - Los jugadores que no son quien lanza ni GM no ven el aviso.
 
 ## Compatibilidad
